@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Sistema de Lucros</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS para Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>💰 Sistema de Lucros</h1>
+            <nav>
+                <ul>
+                    <li><a href="index.html">📊 Registros</a></li>
+                    <li><a href="dashboard.html" class="active">📈 Dashboard</a></li>
+                    <li><a href="reports.html">📋 Relatórios</a></li>
+                    <li><a href="#" id="btn-logout" class="btn-logout">🚪 Sair</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <div class="page-header">
+                <h2 class="page-title">Dashboard</h2>
+                <div class="btn-group">
+                    <button class="btn" id="btn-export-excel">
+                        📊 Exportar Excel
+                    </button>
+                    <button class="btn btn-outline" id="btn-export-charts">
+                        🖼️ Salvar Gráficos
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card hover-lift">
+                    <div class="stat-icon">💵</div>
+                    <div class="stat-content">
+                        <div class="stat-label">Total de Lucros</div>
+                        <div class="stat-value" id="total-expenses">R$ 0,00</div>
+                    </div>
+                </div>
+
+                <div class="stat-card hover-lift">
+                    <div class="stat-icon">📅</div>
+                    <div class="stat-content">
+                        <div class="stat-label">Lucros do Mês</div>
+                        <div class="stat-value" id="monthly-expenses">R$ 0,00</div>
+                    </div>
+                </div>
+
+                <div class="stat-card hover-lift">
+                    <div class="stat-icon">📝</div>
+                    <div class="stat-content">
+                        <div class="stat-label">Total de Registros</div>
+                        <div class="stat-value" id="total-records">0</div>
+                    </div>
+                </div>
+
+                <div class="stat-card hover-lift">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-content">
+                        <div class="stat-label">Afiliados Ativos</div>
+                        <div class="stat-value" id="total-affiliates">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="charts-grid">
+                <!-- Gráfico de Pizza - Por Afiliado -->
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h3 class="card-title">🥧 Lucros por Afiliado</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-affiliate"></canvas>
+                    </div>
+                </div>
+
+                <!-- Gráfico de Barras - Por Mês -->
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h3 class="card-title">📊 Lucros por Mês</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-monthly"></canvas>
+                    </div>
+                </div>
+
+                <!-- Gráfico de Linha - Evolução -->
+                <div class="card chart-card chart-full">
+                    <div class="card-header">
+                        <h3 class="card-title">📈 Evolução dos Lucros</h3>
+                    </div>
+                    <div class="chart-container chart-lg">
+                        <canvas id="chart-evolution"></canvas>
+                    </div>
+                </div>
+
+                <!-- Gráfico de Barras Horizontal - Top Clientes -->
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h3 class="card-title">🏆 Top Clientes</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-clients"></canvas>
+                    </div>
+                </div>
+
+                <!-- Gráfico Doughnut - Por Tipo -->
+                <div class="card chart-card">
+                    <div class="card-header">
+                        <h3 class="card-title">📋 Distribuição por Produto</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-products"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tables -->
+            <div class="form-grid">
+                <!-- Recent Expenses -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">📋 Últimos Registros</h3>
+                    </div>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Nome</th>
+                                    <th>Valor</th>
+                                    <th>Afiliado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-expenses-list">
+                                <tr>
+                                    <td colspan="4" class="empty-state">
+                                        <p>Nenhum registro ainda.</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Expenses by Affiliate -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">👥 Ranking de Afiliados</h3>
+                    </div>
+                    <div id="affiliate-expenses-list" class="ranking-list">
+                        <p class="empty-state">Nenhum dado disponível.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>© 2024 Sistema de Registro de Lucros por Afiliados</p>
+        </div>
+    </footer>
+
+    <script src="js/utils.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        // Variáveis globais para os gráficos
+        let chartAffiliate, chartMonthly, chartEvolution, chartClients, chartProducts;
+        let allExpenses = [];
+
+        // Cores para os gráficos
+        const chartColors = [
+            '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
+            '#ec4899', '#06b6d4', '#84cc16', '#f97316', '#6366f1',
+            '#14b8a6', '#a855f7', '#eab308', '#22c55e', '#0ea5e9'
+        ];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Logout
+            document.getElementById('btn-logout').addEventListener('click', (e) => {
+                e.preventDefault();
+                logout();
+            });
+
+            // Export buttons
+            document.getElementById('btn-export-excel').addEventListener('click', exportToExcel);
+            document.getElementById('btn-export-charts').addEventListener('click', saveChartsAsImages);
+
+            // Carregar dados
+            allExpenses = getExpenses();
+            updateDashboard(allExpenses);
+            createCharts(allExpenses);
+        });
+
+        function updateDashboard(expenses) {
+            const total = calculateTotal(expenses);
+            const monthly = calculateMonthlyExpenses(expenses);
+            const affiliates = [...new Set(expenses.map(e => e.afiliado))].length;
+            
+            document.getElementById('total-expenses').textContent = `R$ ${formatCurrency(total)}`;
+            document.getElementById('monthly-expenses').textContent = `R$ ${formatCurrency(monthly)}`;
+            document.getElementById('total-records').textContent = expenses.length;
+            document.getElementById('total-affiliates').textContent = affiliates;
+
+            const recent = expenses.slice(0, 5);
+            displayRecentExpenses(recent);
+
+            const byAffiliate = groupByAffiliate(expenses);
+            displayAffiliateExpenses(byAffiliate);
+        }
+
+        function createCharts(expenses) {
+            createAffiliateChart(expenses);
+            createMonthlyChart(expenses);
+            createEvolutionChart(expenses);
+            createClientsChart(expenses);
+            createProductsChart(expenses);
+        }
+
+        // Gráfico de Pizza - Por Afiliado
+        function createAffiliateChart(expenses) {
+            const byAffiliate = groupByAffiliate(expenses);
+            const labels = Object.keys(byAffiliate);
+            const data = Object.values(byAffiliate);
+
+            const ctx = document.getElementById('chart-affiliate').getContext('2d');
+            
+            if (chartAffiliate) chartAffiliate.destroy();
+            
+            chartAffiliate = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: chartColors.slice(0, labels.length),
+                        borderColor: '#1a1a1a',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#a0a0a0', padding: 15 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `${ctx.label}: R$ ${formatCurrency(ctx.raw)}`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico de Barras - Por Mês
+        function createMonthlyChart(expenses) {
+            const byMonth = {};
+            const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+            
+            expenses.forEach(e => {
+                const date = new Date(e.data);
+                const key = `${months[date.getMonth()]}/${date.getFullYear()}`;
+                byMonth[key] = (byMonth[key] || 0) + parseFloat(e.valor);
+            });
+
+            // Ordenar por data
+            const sortedKeys = Object.keys(byMonth).sort((a, b) => {
+                const [ma, ya] = a.split('/');
+                const [mb, yb] = b.split('/');
+                return new Date(ya, months.indexOf(ma)) - new Date(yb, months.indexOf(mb));
+            }).slice(-12); // Últimos 12 meses
+
+            const ctx = document.getElementById('chart-monthly').getContext('2d');
+            
+            if (chartMonthly) chartMonthly.destroy();
+            
+            chartMonthly = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: sortedKeys,
+                    datasets: [{
+                        label: 'Lucros',
+                        data: sortedKeys.map(k => byMonth[k]),
+                        backgroundColor: '#3b82f6',
+                        borderColor: '#2563eb',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `R$ ${formatCurrency(ctx.raw)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: '#333' },
+                            ticks: { color: '#a0a0a0' }
+                        },
+                        y: {
+                            grid: { color: '#333' },
+                            ticks: {
+                                color: '#a0a0a0',
+                                callback: (v) => 'R$ ' + formatCurrency(v)
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico de Linha - Evolução
+        function createEvolutionChart(expenses) {
+            // Agrupar por dia
+            const byDay = {};
+            expenses.forEach(e => {
+                const key = e.data;
+                byDay[key] = (byDay[key] || 0) + parseFloat(e.valor);
+            });
+
+            const sortedDays = Object.keys(byDay).sort().slice(-30); // Últimos 30 dias
+            
+            // Calcular acumulado
+            let accumulated = 0;
+            const accumulatedData = sortedDays.map(d => {
+                accumulated += byDay[d];
+                return accumulated;
+            });
+
+            const ctx = document.getElementById('chart-evolution').getContext('2d');
+            
+            if (chartEvolution) chartEvolution.destroy();
+            
+            chartEvolution = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: sortedDays.map(d => formatDate(d)),
+                    datasets: [
+                        {
+                            label: 'Por dia',
+                            data: sortedDays.map(d => byDay[d]),
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: 'Acumulado',
+                            data: accumulatedData,
+                            borderColor: '#10b981',
+                            backgroundColor: 'transparent',
+                            tension: 0.3,
+                            borderDash: [5, 5]
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { intersect: false, mode: 'index' },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { color: '#a0a0a0' }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `${ctx.dataset.label}: R$ ${formatCurrency(ctx.raw)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: '#333' },
+                            ticks: { color: '#a0a0a0', maxRotation: 45 }
+                        },
+                        y: {
+                            grid: { color: '#333' },
+                            ticks: {
+                                color: '#a0a0a0',
+                                callback: (v) => 'R$ ' + formatCurrency(v)
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico de Barras Horizontal - Top Clientes
+        function createClientsChart(expenses) {
+            const byClient = {};
+            expenses.forEach(e => {
+                const client = e.cliente || 'Não informado';
+                byClient[client] = (byClient[client] || 0) + parseFloat(e.valor);
+            });
+
+            const sorted = Object.entries(byClient)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10);
+
+            const ctx = document.getElementById('chart-clients').getContext('2d');
+            
+            if (chartClients) chartClients.destroy();
+            
+            chartClients = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: sorted.map(s => s[0]),
+                    datasets: [{
+                        label: 'Total',
+                        data: sorted.map(s => s[1]),
+                        backgroundColor: chartColors,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `R$ ${formatCurrency(ctx.raw)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: '#333' },
+                            ticks: {
+                                color: '#a0a0a0',
+                                callback: (v) => 'R$ ' + formatCurrency(v)
+                            }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { color: '#a0a0a0' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Gráfico Doughnut - Por Produto/Serviço
+        function createProductsChart(expenses) {
+            const byProduct = {};
+            expenses.forEach(e => {
+                byProduct[e.nome] = (byProduct[e.nome] || 0) + parseFloat(e.valor);
+            });
+
+            const sorted = Object.entries(byProduct)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 8);
+
+            const ctx = document.getElementById('chart-products').getContext('2d');
+            
+            if (chartProducts) chartProducts.destroy();
+            
+            chartProducts = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: sorted.map(s => s[0]),
+                    datasets: [{
+                        data: sorted.map(s => s[1]),
+                        backgroundColor: chartColors,
+                        borderColor: '#1a1a1a',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#a0a0a0', padding: 10 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `${ctx.label}: R$ ${formatCurrency(ctx.raw)}`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Exportar para Excel
+        function exportToExcel() {
+            const wb = XLSX.utils.book_new();
+
+            // Aba 1: Todos os registros
+            const registrosData = allExpenses.map(e => ({
+                'ID': e.id,
+                'Nome': e.nome,
+                'Valor': parseFloat(e.valor),
+                'Data': formatDate(e.data),
+                'Afiliado': e.afiliado,
+                'Cliente': e.cliente || '',
+                'Criado em': e.criado_em ? new Date(e.criado_em).toLocaleString('pt-BR') : ''
+            }));
+            const ws1 = XLSX.utils.json_to_sheet(registrosData);
+            XLSX.utils.book_append_sheet(wb, ws1, 'Registros');
+
+            // Aba 2: Resumo por Afiliado
+            const byAffiliate = groupByAffiliate(allExpenses);
+            const afiliadosData = Object.entries(byAffiliate)
+                .sort((a, b) => b[1] - a[1])
+                .map(([afiliado, total], i) => ({
+                    'Posição': i + 1,
+                    'Afiliado': afiliado,
+                    'Total': total,
+                    'Quantidade': allExpenses.filter(e => e.afiliado === afiliado).length,
+                    'Média': total / allExpenses.filter(e => e.afiliado === afiliado).length
+                }));
+            const ws2 = XLSX.utils.json_to_sheet(afiliadosData);
+            XLSX.utils.book_append_sheet(wb, ws2, 'Por Afiliado');
+
+            // Aba 3: Resumo por Mês
+            const byMonth = {};
+            const months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 
+                           'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+            allExpenses.forEach(e => {
+                const date = new Date(e.data);
+                const key = `${months[date.getMonth()]} ${date.getFullYear()}`;
+                if (!byMonth[key]) byMonth[key] = { total: 0, count: 0 };
+                byMonth[key].total += parseFloat(e.valor);
+                byMonth[key].count++;
+            });
+            const mesesData = Object.entries(byMonth).map(([mes, data]) => ({
+                'Mês': mes,
+                'Total': data.total,
+                'Quantidade': data.count,
+                'Média': data.total / data.count
+            }));
+            const ws3 = XLSX.utils.json_to_sheet(mesesData);
+            XLSX.utils.book_append_sheet(wb, ws3, 'Por Mês');
+
+            // Aba 4: Resumo por Cliente
+            const byClient = {};
+            allExpenses.forEach(e => {
+                const client = e.cliente || 'Não informado';
+                if (!byClient[client]) byClient[client] = { total: 0, count: 0 };
+                byClient[client].total += parseFloat(e.valor);
+                byClient[client].count++;
+            });
+            const clientesData = Object.entries(byClient)
+                .sort((a, b) => b[1].total - a[1].total)
+                .map(([cliente, data], i) => ({
+                    'Posição': i + 1,
+                    'Cliente': cliente,
+                    'Total': data.total,
+                    'Quantidade': data.count,
+                    'Média': data.total / data.count
+                }));
+            const ws4 = XLSX.utils.json_to_sheet(clientesData);
+            XLSX.utils.book_append_sheet(wb, ws4, 'Por Cliente');
+
+            // Aba 5: Resumo por Produto
+            const byProduct = {};
+            allExpenses.forEach(e => {
+                if (!byProduct[e.nome]) byProduct[e.nome] = { total: 0, count: 0 };
+                byProduct[e.nome].total += parseFloat(e.valor);
+                byProduct[e.nome].count++;
+            });
+            const produtosData = Object.entries(byProduct)
+                .sort((a, b) => b[1].total - a[1].total)
+                .map(([produto, data], i) => ({
+                    'Posição': i + 1,
+                    'Produto/Serviço': produto,
+                    'Total': data.total,
+                    'Quantidade': data.count,
+                    'Média': data.total / data.count
+                }));
+            const ws5 = XLSX.utils.json_to_sheet(produtosData);
+            XLSX.utils.book_append_sheet(wb, ws5, 'Por Produto');
+
+            // Aba 6: Estatísticas gerais
+            const total = calculateTotal(allExpenses);
+            const statsData = [
+                { 'Estatística': 'Total Geral', 'Valor': total },
+                { 'Estatística': 'Quantidade de Registros', 'Valor': allExpenses.length },
+                { 'Estatística': 'Média por Registro', 'Valor': total / allExpenses.length || 0 },
+                { 'Estatística': 'Maior Valor', 'Valor': Math.max(...allExpenses.map(e => parseFloat(e.valor))) },
+                { 'Estatística': 'Menor Valor', 'Valor': Math.min(...allExpenses.map(e => parseFloat(e.valor))) },
+                { 'Estatística': 'Total de Afiliados', 'Valor': Object.keys(byAffiliate).length },
+                { 'Estatística': 'Total de Clientes', 'Valor': Object.keys(byClient).length },
+                { 'Estatística': 'Total de Produtos', 'Valor': Object.keys(byProduct).length }
+            ];
+            const ws6 = XLSX.utils.json_to_sheet(statsData);
+            XLSX.utils.book_append_sheet(wb, ws6, 'Estatísticas');
+
+            // Baixar arquivo
+            const fileName = `relatorio-lucros-${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            
+            showAlert('Excel exportado com sucesso!', 'success');
+        }
+
+        // Salvar gráficos como imagens
+        function saveChartsAsImages() {
+            const charts = [
+                { id: 'chart-affiliate', name: 'grafico-afiliados' },
+                { id: 'chart-monthly', name: 'grafico-mensal' },
+                { id: 'chart-evolution', name: 'grafico-evolucao' },
+                { id: 'chart-clients', name: 'grafico-clientes' },
+                { id: 'chart-products', name: 'grafico-produtos' }
+            ];
+
+            charts.forEach(chart => {
+                const canvas = document.getElementById(chart.id);
+                if (canvas) {
+                    const link = document.createElement('a');
+                    link.download = `${chart.name}-${new Date().toISOString().split('T')[0]}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                }
+            });
+
+            showAlert('Gráficos salvos como imagens!', 'success');
+        }
+
+        function displayRecentExpenses(expenses) {
+            const tbody = document.getElementById('recent-expenses-list');
+            
+            if (expenses.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="empty-state">
+                            <p>Nenhum registro ainda.</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = expenses.map(expense => `
+                <tr>
+                    <td>${formatDate(expense.data)}</td>
+                    <td>${escapeHtml(expense.nome)}</td>
+                    <td class="value-cell">R$ ${formatCurrency(expense.valor)}</td>
+                    <td>${escapeHtml(expense.afiliado)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function displayAffiliateExpenses(grouped) {
+            const container = document.getElementById('affiliate-expenses-list');
+            
+            const affiliates = Object.entries(grouped);
+            if (affiliates.length === 0) {
+                container.innerHTML = '<p class="empty-state">Nenhum dado disponível.</p>';
+                return;
+            }
+
+            const total = affiliates.reduce((sum, [, val]) => sum + val, 0);
+
+            container.innerHTML = affiliates
+                .sort((a, b) => b[1] - a[1])
+                .map(([affiliate, value], index) => {
+                    const percentage = ((value / total) * 100).toFixed(1);
+                    const medals = ['🥇', '🥈', '🥉'];
+                    const medal = medals[index] || '';
+                    
+                    return `
+                        <div class="ranking-item ${index === 0 ? 'ranking-first' : ''}">
+                            <div class="ranking-position">${medal || (index + 1)}</div>
+                            <div class="ranking-info">
+                                <strong>${escapeHtml(affiliate)}</strong>
+                                <div class="ranking-bar">
+                                    <div class="ranking-bar-fill" style="width: ${percentage}%"></div>
+                                </div>
+                            </div>
+                            <div class="ranking-value">
+                                <span class="value-cell">R$ ${formatCurrency(value)}</span>
+                                <small>${percentage}%</small>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+        }
+    </script>
+
+    <style>
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--spacing-lg);
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .chart-card {
+            min-height: 350px;
+        }
+
+        .chart-full {
+            grid-column: 1 / -1;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 280px;
+        }
+
+        .chart-lg {
+            height: 350px;
+        }
+
+        .ranking-list {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+        }
+
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            padding: var(--spacing-sm) var(--spacing-md);
+            border-radius: var(--radius-sm);
+            transition: background var(--transition-fast);
+        }
+
+        .ranking-item:hover {
+            background: var(--bg-secondary);
+        }
+
+        .ranking-first {
+            background: var(--accent-soft);
+        }
+
+        .ranking-position {
+            font-size: 1.2rem;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .ranking-info {
+            flex: 1;
+        }
+
+        .ranking-bar {
+            height: 6px;
+            background: var(--bg-secondary);
+            border-radius: 3px;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+
+        .ranking-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .ranking-value {
+            text-align: right;
+        }
+
+        .ranking-value small {
+            display: block;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-full {
+                grid-column: 1;
+            }
+        }
+    </style>
+</body>
+</html>

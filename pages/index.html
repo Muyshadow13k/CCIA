@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registros - Sistema de Lucros</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>💰 Sistema de Lucros</h1>
+            <nav>
+                <ul>
+                    <li><a href="index.html" class="active">📊 Registros</a></li>
+                    <li><a href="dashboard.html">📈 Dashboard</a></li>
+                    <li><a href="reports.html">📋 Relatórios</a></li>
+                    <li>
+                    
+                    </li>
+                    <li><a href="#" id="btn-logout" class="btn-logout">🚪 Sair</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <!-- Page Header -->
+            <div class="page-header">
+                <h2 class="page-title">Registro de Lucros</h2>
+                <div class="btn-group">
+                    <button class="btn" id="btn-new-expense" title="Ctrl+N">
+                        ➕ Novo Registro
+                    </button>
+                    <button class="btn btn-outline" id="btn-batch" title="Adicionar vários de uma vez">
+                        📝 Lote
+                    </button>
+                    <button class="btn btn-outline" id="btn-templates" title="Modelos salvos">
+                        📑 Templates
+                    </button>
+                    <button class="btn btn-outline" id="btn-backup" title="Ctrl+B">
+                        💾 Backup
+                    </button>
+                    <button class="btn btn-outline" id="btn-restore">
+                        📂 Restaurar
+                    </button>
+                </div>
+            </div>
+            <input type="file" id="import-file" accept=".json" style="display: none;">
+
+            <!-- Atalhos Info -->
+            <div class="shortcuts-info">
+                <span>⌨️ Atalhos:</span>
+                <kbd>Ctrl+N</kbd> Novo
+                <kbd>Ctrl+S</kbd> Salvar
+                <kbd>Ctrl+B</kbd> Backup
+                <kbd>Ctrl+F</kbd> Buscar
+                <kbd>Esc</kbd> Fechar
+            </div>
+
+            <!-- Filters Section -->
+            <div class="filters-section">
+                <div class="filters-grid-extended">
+                    <div class="form-group">
+                        <label for="filter-search" class="form-label">🔍 Buscar</label>
+                        <input type="text" id="filter-search" class="form-input" placeholder="Nome, afiliado, cliente...">
+                    </div>
+                    <div class="form-group">
+                        <label for="filter-affiliate" class="form-label">👤 Afiliado</label>
+                        <select id="filter-affiliate" class="form-select">
+                            <option value="all">Todos os afiliados</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="filter-client" class="form-label">👥 Cliente</label>
+                        <select id="filter-client" class="form-select">
+                            <option value="all">Todos os clientes</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="filter-start" class="form-label">📅 Data início</label>
+                        <input type="date" id="filter-start" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label for="filter-end" class="form-label">📅 Data fim</label>
+                        <input type="date" id="filter-end" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">&nbsp;</label>
+                        <button class="btn btn-outline" id="btn-clear-filters">
+                            🔄 Limpar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total Display -->
+            <div class="flex-between mb-3">
+                <div id="total-value">
+                    <span class="total-label">Total:</span>
+                    <span class="total-amount">R$ 0,00</span>
+                    <span class="total-count">(0 registros)</span>
+                </div>
+            </div>
+
+            <!-- Expenses Table -->
+            <div class="card">
+                <div class="table-container">
+                    <table class="table" id="expenses-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th class="sortable" data-sort="nome">Nome</th>
+                                <th class="sortable" data-sort="valor">Valor</th>
+                                <th class="sortable" data-sort="data">Data</th>
+                                <th class="sortable" data-sort="afiliado">Afiliado</th>
+                                <th class="sortable" data-sort="cliente">Cliente</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expenses-list">
+                            <tr>
+                                <td colspan="7" class="empty-state">
+                                    <div class="empty-icon">📊</div>
+                                    <p>Nenhum registro encontrado</p>
+                                    <p class="text-muted">Clique em "Novo Registro" ou pressione Ctrl+N</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Paginação -->
+                <div class="pagination" id="pagination"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal for Add/Edit -->
+    <div class="modal" id="expense-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modal-title">Novo Registro</h3>
+                <button class="modal-close" id="btn-close-modal">✕</button>
+            </div>
+            <form id="expense-form">
+                <input type="hidden" id="expense-id">
+                
+                <div class="form-group">
+                    <label for="expense-name" class="form-label">Nome do Produto/Serviço *</label>
+                    <input 
+                        type="text" 
+                        id="expense-name" 
+                        class="form-input" 
+                        placeholder="Ex: Venda de curso, Comissão, etc."
+                        required
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="expense-value" class="form-label">Valor (R$) * <small>💡 aceita cálculos</small></label>
+                        <input 
+                            type="text" 
+                            id="expense-value" 
+                            class="form-input" 
+                            placeholder="0,00 ou 100+50*2"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="expense-date" class="form-label">Data *</label>
+                        <input 
+                            type="date" 
+                            id="expense-date" 
+                            class="form-input"
+                            required
+                        >
+                        <div class="quick-date-btns">
+                            <button type="button" class="btn btn-sm btn-outline quick-date-btn" data-days="0">Hoje</button>
+                            <button type="button" class="btn btn-sm btn-outline quick-date-btn" data-days="-1">Ontem</button>
+                            <button type="button" class="btn btn-sm btn-outline quick-date-btn" data-days="-7">-7 dias</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Valores frequentes -->
+                <div class="form-group" id="quick-values"></div>
+
+                <div class="form-group">
+                    <label for="expense-affiliate" class="form-label">Afiliado *</label>
+                    <input 
+                        type="text" 
+                        id="expense-affiliate" 
+                        class="form-input" 
+                        placeholder="Nome do afiliado"
+                        required
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="expense-client" class="form-label">Cliente</label>
+                    <input 
+                        type="text" 
+                        id="expense-client" 
+                        class="form-input" 
+                        placeholder="Nome do cliente (opcional)"
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div class="btn-group mt-3">
+                    <button type="submit" class="btn" title="Ctrl+S">
+                        ✓ Salvar
+                    </button>
+                    <button type="button" class="btn btn-outline" id="btn-save-template" title="Salvar como modelo">
+                        📑 Salvar Template
+                    </button>
+                    <button type="button" class="btn btn-outline" id="btn-cancel">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Templates -->
+    <div class="modal" id="templates-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">📑 Templates Salvos</h3>
+                <button class="modal-close" onclick="this.closest('.modal').classList.remove('active')">✕</button>
+            </div>
+            <div id="templates-list" class="templates-list">
+                <p class="empty-state">Nenhum template salvo.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Registro em Lote -->
+    <div class="modal" id="batch-modal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h3 class="modal-title">📝 Registro em Lote</h3>
+                <button class="modal-close" onclick="this.closest('.modal').classList.remove('active')">✕</button>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Cole os registros abaixo (um por linha, separados por ponto e vírgula):</label>
+                <textarea 
+                    id="batch-data" 
+                    class="form-input batch-textarea" 
+                    rows="10"
+                    placeholder="Nome; Valor; Data; Afiliado; Cliente
+
+Exemplo:
+Venda Produto A; 150.00; 2024-01-15; João Silva; Cliente 1
+Comissão; 500; 2024-01-20; Maria Santos;"
+                ></textarea>
+            </div>
+            <div class="batch-format-help">
+                <strong>Formato:</strong> Nome; Valor; Data (AAAA-MM-DD); Afiliado; Cliente (opcional)
+            </div>
+            <div class="btn-group mt-3">
+                <button class="btn" id="btn-process-batch">
+                    ✓ Processar Registros
+                </button>
+                <button class="btn btn-outline" onclick="this.closest('.modal').classList.remove('active')">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>© 2024 Sistema de Registro de Lucros por Afiliados</p>
+        </div>
+    </footer>
+
+    <script src="js/utils.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gastos - Prontuário de lucros</title>
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>Prontuário de lucros</h1>
+            <nav>
+                <ul>
+                    <li>
+                        <a href="index.html">
+                            <img src="assets/icons/money.svg" alt="" class="icon-sm" style="filter: invert(1);">
+                            Lucros
+                        </a>
+                    </li>
+                    <li>
+                        <a href="dashboard.html">
+                            <img src="assets/icons/dashboard.svg" alt="" class="icon-sm" style="filter: invert(1);">
+                            Dashboard
+                        </a>
+                    </li>
+                    <li>
+                        <a href="reports.html">
+                            <img src="assets/icons/chart.svg" alt="" class="icon-sm" style="filter: invert(1);">
+                            Relatórios
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <div class="page-header">
+                <h2 class="page-title">Todos os lucros</h2>
+                <button class="btn" onclick="window.location.href='../index.html'">
+                    <img src="../assets/icons/plus.svg" alt="" class="icon-sm" style="filter: invert(0);">
+                    Novo lucro
+                </button>
+            </div>
+
+            <!-- Filters -->
+            <div class="card mb-3">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="filter-affiliate" class="form-label">Filtrar por Afiliado</label>
+                        <select id="filter-affiliate" class="form-select" onchange="filterExpenses()">
+                            <option value="">Todos</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="filter-client" class="form-label">Filtrar por Cliente</label>
+                        <input type="text" id="filter-client" class="form-input" placeholder="Digite o nome do cliente" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label for="filter-month" class="form-label">Filtrar por Mês</label>
+                        <input type="month" id="filter-month" class="form-input" onchange="filterExpenses()">
+                    </div>
+                    <div class="form-group flex-center">
+                        <button class="btn btn-outline" onclick="clearFilters()">Limpar Filtros</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Expenses Table -->
+            <div class="card">
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th class="sortable" data-sort="id">ID</th>
+                                <th class="sortable" data-sort="nome">Nome</th>
+                                <th class="sortable" data-sort="valor">Valor</th>
+                                <th class="sortable" data-sort="data_gasto">Data</th>
+                                <th class="sortable" data-sort="afiliado">Afiliado</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expenses-list">
+                            <tr>
+                                <td colspan="6" class="empty-state">
+                                    <p>Carregando lucros...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2024 Prontuário de lucros - Sistema de Registro de vendas por Afiliados</p>
+        </div>
+    </footer>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/utils.js"></script>
+    <script>
+        let allExpenses = [];
+        let currentTheme = 'dark';
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            try {
+                allExpenses = await getExpenses();
+                populateAffiliateFilter(allExpenses);
+                setupSorting();
+                setupThemeToggle();
+                displayExpenses(allExpenses);
+            } catch (error) {
+                console.error('Error loading expenses:', error);
+            }
+        });
+
+        function populateAffiliateFilter(expenses) {
+            const affiliates = [...new Set(expenses.map(e => e.afiliado))];
+            const select = document.getElementById('filter-affiliate');
+            
+            affiliates.forEach(affiliate => {
+                const option = document.createElement('option');
+                option.value = affiliate;
+                option.textContent = affiliate;
+                select.appendChild(option);
+            });
+        }
+
+        function filterExpenses() {
+            const affiliateFilter = document.getElementById('filter-affiliate').value;
+            const clientFilter = document.getElementById('filter-client').value.trim().toLowerCase();
+            const monthFilter = document.getElementById('filter-month').value;
+
+            let filtered = allExpenses;
+
+            if (affiliateFilter) {
+                filtered = filtered.filter(e => e.afiliado === affiliateFilter);
+            }
+
+            if (clientFilter) {
+                filtered = filtered.filter(e => (e.cliente || '').toLowerCase().includes(clientFilter));
+            }
+
+            if (monthFilter) {
+                const [year, month] = monthFilter.split('-');
+                filtered = filtered.filter(e => {
+                    const expenseDate = new Date(e.data_gasto);
+                    return expenseDate.getFullYear() == year &&
+                        (expenseDate.getMonth() + 1) == month;
+                });
+            }
+
+            displayExpenses(filtered);
+        }
+
+        function clearFilters() {
+            document.getElementById('filter-affiliate').value = '';
+            document.getElementById('filter-client').value = '';
+            document.getElementById('filter-month').value = '';
+            displayExpenses(allExpenses);
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showAlert('ID copiado para a área de transferência!', 'success');
+            }).catch(err => {
+                console.error('Erro ao copiar:', err);
+                showAlert('Erro ao copiar ID', 'error');
+            });
+        }
+
+        function displayExpenses(expenses) {
+            const tbody = document.getElementById('expenses-list');
+            
+            if (expenses.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="empty-state">
+                            <p>Nenhum gasto encontrado.</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = expenses.map(expense => `
+                <tr>
+                    <td>${expense.id}</td>
+                    <td>${expense.nome}</td>
+                    <td>R$ ${formatCurrency(expense.valor)}</td>
+                    <td>${formatDate(expense.data_gasto)}</td>
+                    <td>${expense.afiliado}</td>
+                    <td>
+                        <div class="table-actions">
+                            <button class="action-btn" onclick="window.location.href='../index.html?edit=${expense.id}'" title="Editar">
+                                <img src="../assets/icons/edit.svg" alt="Editar">
+                            </button>
+                            <button class="action-btn delete" onclick="confirmDelete(${expense.id})" title="Excluir">
+                                <img src="../assets/icons/delete.svg" alt="Excluir">
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function confirmDelete(id) {
+            if (confirm('Tem certeza que deseja excluir este gasto?')) {
+                try {
+                    await deleteExpense(id);
+                    showAlert('Gasto excluído com sucesso!', 'success');
+                    allExpenses = await getExpenses();
+                    filterExpenses();
+                } catch (error) {
+                    console.error('Error deleting expense:', error);
+                    showAlert('Erro ao excluir gasto', 'error');
+                }
+            }
+        }
+    </script>
+</body>
+</html>

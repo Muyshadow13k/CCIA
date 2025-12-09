@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatórios - Sistema de Lucros</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>💰 Sistema de Lucros</h1>
+            <nav>
+                <ul>
+                    <li>
+                        <a href="index.html">
+                            📊 Registros
+                        </a>
+                    </li>
+                    <li>
+                        <a href="dashboard.html">
+                            📈 Dashboard
+                        </a>
+                    </li>
+                    <li>
+                        <a href="reports.html" class="active">
+                            📋 Relatórios
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" id="btn-logout" class="btn-logout">
+                            🚪 Sair
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <div class="page-header">
+                <h2 class="page-title">Relatórios</h2>
+            </div>
+
+            <!-- Report Generator -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">🔍 Gerar Relatório</h3>
+                </div>
+                <form id="report-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="start-date" class="form-label">Data de Início</label>
+                            <input type="date" id="start-date" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="end-date" class="form-label">Data de Fim</label>
+                            <input type="date" id="end-date" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="report-affiliate" class="form-label">Afiliado</label>
+                            <select id="report-affiliate" class="form-select">
+                                <option value="">Todos</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn mt-2">
+                        📊 Gerar Relatório
+                    </button>
+                </form>
+            </div>
+
+            <!-- Report Results -->
+            <div id="report-results" style="display: none;">
+                <!-- Summary Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">💵</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Total do Período</div>
+                            <div class="stat-value" id="report-total">R$ 0,00</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">📝</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Quantidade de Registros</div>
+                            <div class="stat-value" id="report-count">0</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">📈</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Média por Registro</div>
+                            <div class="stat-value" id="report-average">R$ 0,00</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Table -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">📋 Detalhes do Relatório</h3>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline" onclick="exportReportCSV()">
+                                📄 CSV
+                            </button>
+                            <button class="btn btn-sm btn-outline" onclick="exportReportJSON()">
+                                📦 JSON
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Nome</th>
+                                    <th>Valor</th>
+                                    <th>Afiliado</th>
+                                    <th>Cliente</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-table">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- By Affiliate -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">👥 Lucros por Afiliado</h3>
+                    </div>
+                    <div id="report-by-affiliate"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>© 2024 Sistema de Registro de Lucros por Afiliados</p>
+        </div>
+    </footer>
+
+    <script src="js/utils.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        let reportData = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Logout
+            document.getElementById('btn-logout').addEventListener('click', (e) => {
+                e.preventDefault();
+                logout();
+            });
+
+            // Set default dates (last 30 days)
+            const endDate = new Date();
+            const startDate = new Date();
+            startDate.setDate(startDate.getDate() - 30);
+            
+            document.getElementById('end-date').valueAsDate = endDate;
+            document.getElementById('start-date').valueAsDate = startDate;
+
+            // Load affiliates for filter
+            const expenses = getExpenses();
+            const affiliates = [...new Set(expenses.map(e => e.afiliado))].sort();
+            const select = document.getElementById('report-affiliate');
+            
+            affiliates.forEach(affiliate => {
+                const option = document.createElement('option');
+                option.value = affiliate;
+                option.textContent = affiliate;
+                select.appendChild(option);
+            });
+
+            // Form submit
+            document.getElementById('report-form').addEventListener('submit', generateReport);
+        });
+
+        function generateReport(e) {
+            e.preventDefault();
+
+            const startDate = document.getElementById('start-date').value;
+            const endDate = document.getElementById('end-date').value;
+            const affiliate = document.getElementById('report-affiliate').value;
+
+            const allExpenses = getExpenses();
+            
+            // Filter by date range
+            reportData = allExpenses.filter(expense => {
+                const expenseDate = expense.data;
+                return expenseDate >= startDate && expenseDate <= endDate;
+            });
+
+            // Filter by affiliate if selected
+            if (affiliate) {
+                reportData = reportData.filter(e => e.afiliado === affiliate);
+            }
+
+            // Ordenar por data decrescente (mais recentes primeiro)
+            reportData.sort((a, b) => new Date(b.data) - new Date(a.data));
+
+            displayReport(reportData);
+        }
+
+        function displayReport(expenses) {
+            if (expenses.length === 0) {
+                showAlert('Nenhum registro encontrado no período selecionado', 'error');
+                document.getElementById('report-results').style.display = 'none';
+                return;
+            }
+
+            // Show results section
+            document.getElementById('report-results').style.display = 'block';
+
+            // Calculate stats
+            const total = calculateTotal(expenses);
+            const count = expenses.length;
+            const average = total / count;
+
+            document.getElementById('report-total').textContent = `R$ ${formatCurrency(total)}`;
+            document.getElementById('report-count').textContent = count;
+            document.getElementById('report-average').textContent = `R$ ${formatCurrency(average)}`;
+
+            // Display table
+            const tbody = document.getElementById('report-table');
+            tbody.innerHTML = expenses.map(expense => `
+                <tr>
+                    <td>${formatDate(expense.data)}</td>
+                    <td>${escapeHtml(expense.nome)}</td>
+                    <td class="value-cell">R$ ${formatCurrency(expense.valor)}</td>
+                    <td>${escapeHtml(expense.afiliado)}</td>
+                    <td>${escapeHtml(expense.cliente || '-')}</td>
+                </tr>
+            `).join('');
+
+            // Display by affiliate
+            const byAffiliate = groupByAffiliate(expenses);
+            const affiliateContainer = document.getElementById('report-by-affiliate');
+            
+            const affiliateEntries = Object.entries(byAffiliate).sort((a, b) => b[1] - a[1]);
+            
+            affiliateContainer.innerHTML = affiliateEntries.map(([aff, tot], index) => `
+                <div class="flex-between p-2" style="border-bottom: 1px solid var(--border-color); ${index === 0 ? 'background: var(--accent-soft); border-radius: var(--radius-sm);' : ''}">
+                    <span>
+                        ${index === 0 ? '🏆' : ''} 
+                        <strong>${escapeHtml(aff)}</strong>
+                    </span>
+                    <span class="value-cell">R$ ${formatCurrency(tot)}</span>
+                </div>
+            `).join('');
+
+            // Scroll to results
+            document.getElementById('report-results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function exportReportCSV() {
+            if (reportData.length === 0) {
+                showAlert('Nenhum dado para exportar', 'error');
+                return;
+            }
+
+            let csv = 'Data,Nome,Valor,Afiliado,Cliente\n';
+            reportData.forEach(expense => {
+                const nome = (expense.nome || '').replace(/"/g, '""');
+                const afiliado = (expense.afiliado || '').replace(/"/g, '""');
+                const cliente = (expense.cliente || '').replace(/"/g, '""');
+                csv += `${formatDate(expense.data)},"${nome}",${expense.valor},"${afiliado}","${cliente}"\n`;
+            });
+
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `relatorio-lucros-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+
+            showAlert('Relatório CSV exportado!', 'success');
+        }
+
+        function exportReportJSON() {
+            if (reportData.length === 0) {
+                showAlert('Nenhum dado para exportar', 'error');
+                return;
+            }
+
+            const jsonStr = JSON.stringify(reportData, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `relatorio-lucros-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+
+            showAlert('Relatório JSON exportado!', 'success');
+        }
+    </script>
+</body>
+</html>
